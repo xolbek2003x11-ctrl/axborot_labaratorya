@@ -1,0 +1,2 @@
+# axborot_labaratorya
+labaratorya
