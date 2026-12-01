@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avtomaktab AT — Boshqaruv tizimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --asphalt:#171A20; --asphalt-2:#22262E; --line:#E4E2DA;
+  --amber:#F5A623; --amber-dim:#8A5F17;
+  --ink:#171A20; --sub:#5B6168; --paper:#FBFAF7; --panel:#FFFFFF;
+  --ok:#2F8F5B; --ok-bg:#E7F4EC; --bad:#D4473A; --bad-bg:#FBEAE8;
+  --border:#E4E2DA; --shadow:0 1px 2px rgba(23,26,32,.06);
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --asphalt:#0D0F13; --asphalt-2:#15181E; --paper:#121318; --panel:#1A1C22;
+    --ink:#EDEBE4; --sub:#9A9FA6; --border:#2A2D34; --ok-bg:#163424; --bad-bg:#3A1C1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --asphalt:#0D0F13; --asphalt-2:#15181E; --paper:#121318; --panel:#1A1C22;
+  --ink:#EDEBE4; --sub:#9A9FA6; --border:#2A2D34; --ok-bg:#163424; --bad-bg:#3A1C1A;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;min-height:100%;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--asphalt);}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;}
+.shell{display:flex;min-height:100vh;}
+
+/* sidebar */
+.sidebar{width:232px;flex-shrink:0;background:var(--asphalt);color:#D8D5CC;padding:18px 14px;
+  position:sticky;top:env(safe-area-inset-top,0px);height:100vh;display:flex;flex-direction:column;gap:18px;}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;border-bottom:1px solid #2B2F38;}
+.brand .mark{width:30px;height:30px;border-radius:7px;background:var(--amber);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;color:#171A20;font-size:15px;}
+.brand .name{font-family:'Space Grotesk';font-weight:600;font-size:15px;color:#fff;line-height:1.15;}
+.brand .name span{display:block;font-family:'IBM Plex Mono';font-weight:500;font-size:10.5px;color:#8D9299;letter-spacing:.02em;}
+nav{display:flex;flex-direction:column;gap:2px;}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;
+  font-size:13.5px;color:#C7C4BB;}
+nav button .ic{width:18px;text-align:center;font-family:'IBM Plex Mono';font-size:12px;color:#787E86;}
+nav button:hover{background:#1E222A;color:#fff;}
+nav button.active{background:var(--amber);color:#171A20;font-weight:600;}
+nav button.active .ic{color:#171A20;}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid #2B2F38;font-size:11.5px;color:#787E86;line-height:1.5;}
+
+/* main */
+main{flex:1;min-width:0;padding:26px 34px 60px;}
+.topline{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:22px;}
+.topline h2{font-size:21px;}
+.topline .desc{color:var(--sub);font-size:13px;margin-top:4px;max-width:520px;}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;}
+.stat-chip{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 13px;min-width:92px;}
+.stat-chip b{display:block;font-family:'Space Grotesk';font-size:18px;}
+.stat-chip small{color:var(--sub);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:22px;margin-bottom:18px;}
+.panel h3{font-size:15px;margin-bottom:14px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:620px){.grid2{grid-template-columns:1fr;}}
+label{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-bottom:5px;}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:7px;background:var(--paper);
+  color:var(--ink);font-family:inherit;font-size:13.5px;}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px;}
+input.err{border-color:var(--bad);}
+.hint{font-size:11px;color:var(--sub);margin-top:4px;}
+.hint.err{color:var(--bad);}
+.course-info{border:1px dashed var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--sub);background:var(--paper);}
+.course-info b{color:var(--ink);}
+.notif-log{margin-top:14px;border-top:1px solid var(--border);padding-top:12px;}
+.notif-item{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:6px 0;font-family:'IBM Plex Mono';}
+.notif-item .tag{flex-shrink:0;padding:1px 7px;border-radius:5px;font-weight:600;font-size:10.5px;background:var(--asphalt);color:#fff;}
+.field{margin-bottom:0;}
+.actions{display:flex;gap:10px;margin-top:16px;}
+.btn{all:unset;cursor:pointer;padding:9px 18px;border-radius:7px;font-size:13.5px;font-weight:600;text-align:center;}
+.btn-main{background:var(--asphalt);color:#fff;}
+.btn-main:hover{background:var(--asphalt-2);}
+.btn-amber{background:var(--amber);color:#171A20;}
+.btn-amber:hover{filter:brightness(1.05);}
+.btn-ghost{border:1px solid var(--border);color:var(--ink);}
+.toast{margin-top:14px;padding:10px 13px;border-radius:7px;font-size:13px;font-weight:600;display:none;}
+.toast.ok{display:block;background:var(--ok-bg);color:var(--ok);}
+.toast.bad{display:block;background:var(--bad-bg);color:var(--bad);}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;color:var(--sub);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em;
+  padding:7px 8px;border-bottom:1px solid var(--border);}
+td{padding:9px 8px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+.tbl-wrap{overflow-x:auto;}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;}
+.badge.b{background:#EAF0FE;color:#2451B7;}
+.badge.bc{background:#FDEEE0;color:#B3591A;}
+.badge.ok{background:var(--ok-bg);color:var(--ok);}
+.badge.bad{background:var(--bad-bg);color:var(--bad);}
+.empty{color:var(--sub);font-size:13px;padding:18px 4px;text-align:center;}
+
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;}
+.gcard{border:1px solid var(--border);border-radius:9px;padding:14px;}
+.gcard .ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;}
+.gcard .gname{font-family:'Space Grotesk';font-weight:600;font-size:14.5px;}
+.bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden;margin:8px 0 4px;}
+.bar i{display:block;height:100%;background:var(--amber);}
+.glist{font-size:12px;color:var(--sub);line-height:1.6;max-height:110px;overflow-y:auto;}
+
+.view{display:none;}
+.view.active{display:block;}
+select#examStudent, select#lessonStudent, select#groupStudentSel{max-width:100%;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+@media(max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s;z-index:40;
+    padding-top:calc(18px + env(safe-area-inset-top,0px));}
+  .sidebar.open{transform:translateX(0);}
+  main{padding:18px 16px 50px;}
+  .menubtn{display:inline-flex;}
+}
+.menubtn{display:none;all:unset;cursor:pointer;background:var(--asphalt);color:#fff;padding:7px 11px;border-radius:7px;
+  font-size:13px;margin-bottom:12px;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div class="name">Avtomaktab AT<span>Boshqaruv tizimi</span></div>
+    </div>
+    <nav id="navList">
+      <button data-view="dashboard" class="active"><span class="ic">01</span>Bosh sahifa</button>
+      <button data-view="register"><span class="ic">02</span>Ro'yxatga olish</button>
+      <button data-view="groups"><span class="ic">03</span>Guruhlar</button>
+      <button data-view="lessons"><span class="ic">04</span>Mashg'ulotlar</button>
+      <button data-view="exam"><span class="ic">05</span>Imtihon</button>
+    </nav>
+    <div class="side-foot">AVTO loyihasi · 13-variant<br>Ma'lumotlar brauzeringizda saqlanadi</div>
+  </aside>
+
+  <main>
+    <button class="menubtn" id="menuToggle">☰ Menyu</button>
+
+    <!-- DASHBOARD -->
+    <section class="view active" data-view="dashboard">
+      <div class="topline">
+        <div><h2>Bosh sahifa</h2><div class="desc">Avtomaktabning joriy holati — o'quvchilar, guruhlar va mashg'ulotlar bo'yicha umumiy ko'rinish.</div></div>
+      </div>
+      <div class="stat-row" style="margin-bottom:18px;" id="statRow"></div>
+      <div class="panel">
+        <h3>So'nggi ro'yxatga olinganlar</h3>
+        <div class="tbl-wrap"><table id="recentTbl"><thead>
+          <tr><th>ID</th><th>F.I.Sh.</th><th>Toifa</th><th>Guruh</th></tr>
+        </thead><tbody></tbody></table></div>
+        <div class="empty" id="recentEmpty" style="display:none;">Hozircha o'quvchilar yo'q. "Ro'yxatga olish" bo'limidan boshlang.</div>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section class="view" data-view="register">
+      <div class="topline"><div><h2>O'quvchini ro'yxatdan o'tkazish</h2>
+        <div class="desc">JSHSHIR va 083-tibbiy ma'lumotnoma asosida yangi o'quvchini tizimga kiritish.</div></div></div>
+      <div class="panel">
+        <form id="regForm" class="grid2">
+          <div class="field"><label>F.I.Sh. (to'liq)</label>
+            <input id="fio" required placeholder="Masalan: Karimov Xolbek Rustam o'g'li"></div>
+          <div class="field"><label>JSHSHIR (14 ta raqam)</label>
+            <input id="jshshir" required maxlength="14" inputmode="numeric" placeholder="31109035420018">
+            <div class="hint" id="jshshirHint">14 ta raqamdan iborat bo'lishi shart</div></div>
+          <div class="field"><label>083-tibbiy ma'lumotnoma raqami</label>
+            <input id="med083" required placeholder="083-UZ-451290"></div>
+          <div class="field"><label>Haydovchilik toifasi</label>
+            <select id="category">
+              <option value="B">B — yengil avtomobil</option>
+              <option value="BC">BC — yengil + yuk mashinasi</option>
+            </select></div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>Kurs dasturi (Factory Method)</label>
+            <div class="course-info" id="courseInfo"></div>
+          </div>
+        </form>
+        <div class="actions">
+          <button class="btn btn-main" id="regSubmit">Ro'yxatga olish</button>
+          <button class="btn btn-ghost" id="regClear">Tozalash</button>
+        </div>
+        <div class="toast" id="regToast"></div>
+      </div>
+      <div class="panel">
+        <h3>Barcha o'quvchilar</h3>
+        <div class="tbl-wrap"><table id="studTbl"><thead>
+          <tr><th>ID</th><th>F.I.Sh.</th><th>JSHSHIR</th><th>Toifa</th><th>Guruh</th><th>Imtihon</th></tr>
+        </thead><tbody></tbody></table></div>
+        <div class="empty" id="studEmpty" style="display:none;">Ro'yxat bo'sh.</div>
+      </div>
+    </section>
+
+    <!-- GROUPS -->
+    <section class="view" data-view="groups">
+      <div class="topline"><div><h2>Guruhlarga taqsimlash</h2>
+        <div class="desc">Har bir guruh — maksimal 24 o'rin, toifaga mos o'quvchilargina biriktiriladi.</div></div></div>
+      <div class="panel">
+        <h3>O'quvchini guruhga biriktirish</h3>
+        <div class="grid2">
+          <div class="field"><label>O'quvchi</label><select id="groupStudentSel"></select></div>
+          <div class="field"><label>Guruh</label>
+            <select id="groupSel">
+              <option value="B-101">B-101 (B toifa)</option>
+              <option value="BC-102">BC-102 (BC toifa)</option>
+            </select></div>
+        </div>
+        <div class="actions"><button class="btn btn-main" id="groupSubmit">Biriktirish</button></div>
+        <div class="toast" id="groupToast"></div>
+      </div>
+      <div class="panel"><h3>Guruhlar holati</h3><div class="groups" id="groupsGrid"></div></div>
+    </section>
+
+    <!-- LESSONS -->
+    <section class="view" data-view="lessons">
+      <div class="topline"><div><h2>Amaliy mashg'ulotlar jadvali</h2>
+        <div class="desc">O'quvchiga sana, vaqt, instruktor va avtomobilni belgilash.</div></div></div>
+      <div class="panel">
+        <form id="lessonForm" class="grid2">
+          <div class="field"><label>O'quvchi</label><select id="lessonStudent"></select></div>
+          <div class="field"><label>Sana</label><input type="date" id="lessonDate" required></div>
+          <div class="field"><label>Vaqt oralig'i</label>
+            <select id="lessonTime">
+              <option>08:00 – 09:30</option><option>09:30 – 11:00</option>
+              <option>11:00 – 12:30</option><option>14:00 – 15:30</option><option>15:30 – 17:00</option>
+            </select></div>
+          <div class="field"><label>Instruktor</label>
+            <select id="lessonInstructor"><option>Aliyev B.</option><option>Yusupova N.</option><option>Tursunov R.</option></select></div>
+          <div class="field"><label>Avtomobil</label>
+            <select id="lessonCar"><option>Cobalt 01A777</option><option>Nexia 01B214</option><option>Damas 01C905</option></select></div>
+        </form>
+        <div class="actions"><button class="btn btn-main" id="lessonSubmit">Jadvalga qo'shish</button></div>
+        <div class="toast" id="lessonToast"></div>
+      </div>
+      <div class="panel"><h3>Rejalashtirilgan mashg'ulotlar</h3>
+        <div class="tbl-wrap"><table id="lessonTbl"><thead>
+          <tr><th>O'quvchi</th><th>Sana</th><th>Vaqt</th><th>Instruktor</th><th>Avtomobil</th></tr>
+        </thead><tbody></tbody></table></div>
+        <div class="empty" id="lessonEmpty" style="display:none;">Hali mashg'ulot belgilanmagan.</div>
+      </div>
+    </section>
+
+    <!-- EXAM -->
+    <section class="view" data-view="exam">
+      <div class="topline"><div><h2>Nazariy imtihon natijasi</h2>
+        <div class="desc">Baholash strategiyasi (Strategy pattern) tanlanadi: Standard — 80%, Qayta topshirish — 90% chegarasi.</div></div></div>
+      <div class="panel">
+        <div class="grid2">
+          <div class="field"><label>O'quvchi</label><select id="examStudent"></select></div>
+          <div class="field"><label>Baholash strategiyasi</label>
+            <select id="examStrategy">
+              <option value="standard">Standard (80% chegarasi)</option>
+              <option value="retake">Qayta topshirish (90% chegarasi)</option>
+            </select></div>
+          <div class="field"><label>To'g'ri javoblar soni</label><input type="number" id="examCorrect" min="0" placeholder="17"></div>
+          <div class="field"><label>Jami savollar soni</label><input type="number" id="examTotal" min="1" placeholder="20"></div>
+        </div>
+        <div class="actions"><button class="btn btn-main" id="examSubmit">Natijani kiritish va bildirishnoma yuborish</button></div>
+        <div class="toast" id="examToast"></div>
+        <div class="notif-log" id="notifPanel"></div>
+      </div>
+      <div class="panel"><h3>Imtihon natijalari</h3>
+        <div class="tbl-wrap"><table id="examTbl"><thead>
+          <tr><th>O'quvchi</th><th>Rejim</th><th>Foiz</th><th>Natija</th></tr>
+        </thead><tbody></tbody></table></div>
+        <div class="empty" id="examEmpty" style="display:none;">Natijalar hali yo'q.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_KEY = "avtomaktab_at_state_v1";
+  var state = { students: [], groups: { "B-101": [], "BC-102": [] }, lessons: [], exams: [] };
+  var MAX_GROUP = 24;
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(raw){ var parsed = JSON.parse(raw);
+        state = Object.assign({students:[],groups:{"B-101":[],"BC-102":[]},lessons:[],exams:[]}, parsed); }
+    }catch(e){ console.warn("storage read failed", e); }
+  }
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ console.warn("storage write failed", e); }
+  }
+  load();
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function toast(id, msg, ok){
+    var el = document.getElementById(id);
+    el.textContent = msg; el.className = "toast " + (ok ? "ok" : "bad");
+  }
+
+  function studentName(id){
+    var s = state.students.find(function(x){ return x.id === id; });
+    return s ? s.fio : "—";
+  }
+  function studentGroup(id){
+    for(var g in state.groups){ if(state.groups[g].indexOf(id) !== -1) return g; }
+    return null;
+  }
+  function studentExam(id){
+    var rows = state.exams.filter(function(x){ return x.studentId === id; });
+    return rows.length ? rows[rows.length-1] : null;
+  }
+
+  /* ---------- navigation ---------- */
+  var sidebar = document.getElementById("sidebar");
+  document.getElementById("menuToggle").addEventListener("click", function(){ sidebar.classList.toggle("open"); });
+  document.querySelectorAll("#navList button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#navList button").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      var v = btn.getAttribute("data-view");
+      document.querySelectorAll(".view").forEach(function(sec){ sec.classList.toggle("active", sec.getAttribute("data-view")===v); });
+      sidebar.classList.remove("open");
+      renderAll();
+    });
+  });
+
+  /* ---------- registration ---------- */
+  var jshInput = document.getElementById("jshshir");
+  jshInput.addEventListener("input", function(){
+    var ok = /^\d{14}$/.test(jshInput.value);
+    jshInput.classList.toggle("err", jshInput.value.length>0 && !ok);
+    document.getElementById("jshshirHint").classList.toggle("err", jshInput.value.length>0 && !ok);
+  });
+
+  /* ---------- Factory pattern: kurs dasturlari ---------- */
+  var COURSE_FACTORY = {
+    B:  { category: "B",  theoryHours: 140, practiceHours: 20, feeUzs: 3500000 },
+    BC: { category: "BC", theoryHours: 210, practiceHours: 36, feeUzs: 4800000 }
+  };
+  function renderCourseInfo(){
+    var c = COURSE_FACTORY[document.getElementById("category").value];
+    document.getElementById("courseInfo").innerHTML =
+      "Nazariya: <b>"+c.theoryHours+" soat</b> &middot; Amaliyot: <b>"+c.practiceHours+" soat</b> &middot; To'lov: <b>"+
+      c.feeUzs.toLocaleString("uz-UZ")+" so'm</b>";
+  }
+  document.getElementById("category").addEventListener("change", renderCourseInfo);
+  renderCourseInfo();
+
+  document.getElementById("regSubmit").addEventListener("click", function(e){
+    e.preventDefault();
+    var fio = document.getElementById("fio").value.trim();
+    var jshshir = jshInput.value.trim();
+    var med083 = document.getElementById("med083").value.trim();
+    var category = document.getElementById("category").value;
+
+    if(!fio || !med083){ toast("regToast", "Barcha maydonlarni to'ldiring.", false); return; }
+    if(!/^\d{14}$/.test(jshshir)){ toast("regToast", "JSHSHIR aniq 14 ta raqamdan iborat bo'lishi shart!", false); return; }
+    if(state.students.some(function(s){ return s.jshshir === jshshir; })){
+      toast("regToast", "Ushbu JSHSHIR bilan o'quvchi allaqachon ro'yxatga olingan!", false); return;
+    }
+    var id = state.students.length ? Math.max.apply(null, state.students.map(function(s){return s.id;}))+1 : 1001;
+    state.students.push({ id: id, fio: fio, jshshir: jshshir, med083: med083, category: category });
+    save();
+    document.getElementById("regForm").reset();
+    jshInput.classList.remove("err");
+    toast("regToast", "Muvaffaqiyatli: " + fio + " (ID " + id + ") ro'yxatga olindi.", true);
+    renderAll();
+  });
+  document.getElementById("regClear").addEventListener("click", function(){
+    document.getElementById("regForm").reset();
+    jshInput.classList.remove("err");
+    document.getElementById("regToast").className = "toast";
+  });
+
+  /* ---------- groups ---------- */
+  document.getElementById("groupSubmit").addEventListener("click", function(){
+    var sid = Number(document.getElementById("groupStudentSel").value);
+    var g = document.getElementById("groupSel").value;
+    if(!sid){ toast("groupToast", "O'quvchini tanlang.", false); return; }
+    var student = state.students.find(function(s){ return s.id===sid; });
+    if(!g.startsWith(student.category)){
+      toast("groupToast", "O'quvchi toifasi (" + student.category + ") guruh toifasiga mos kelmaydi!", false); return;
+    }
+    if(studentGroup(sid)){ toast("groupToast", "Bu o'quvchi allaqachon bir guruhga biriktirilgan.", false); return; }
+    if(state.groups[g].length >= MAX_GROUP){ toast("groupToast", "Guruhda bo'sh o'rin qolmagan (limit: " + MAX_GROUP + ").", false); return; }
+    state.groups[g].push(sid);
+    save();
+    toast("groupToast", student.fio + " — " + g + " guruhiga biriktirildi.", true);
+    renderAll();
+  });
+
+  /* ---------- lessons ---------- */
+  document.getElementById("lessonSubmit").addEventListener("click", function(){
+    var sid = Number(document.getElementById("lessonStudent").value);
+    var date = document.getElementById("lessonDate").value;
+    if(!sid || !date){ toast("lessonToast", "O'quvchi va sanani kiriting.", false); return; }
+    state.lessons.push({
+      studentId: sid, date: date,
+      time: document.getElementById("lessonTime").value,
+      instructor: document.getElementById("lessonInstructor").value,
+      car: document.getElementById("lessonCar").value
+    });
+    save();
+    toast("lessonToast", "Mashg'ulot " + date + " kuniga belgilandi.", true);
+    renderAll();
+  });
+
+  /* ---------- Strategy pattern: baholash strategiyalari ---------- */
+  var GRADING_STRATEGIES = {
+    standard: { label: "Standard (80%)", threshold: 80 },
+    retake:   { label: "Qayta topshirish (90%)", threshold: 90 }
+  };
+  function evaluateExam(strategyKey, correct, total){
+    var strat = GRADING_STRATEGIES[strategyKey] || GRADING_STRATEGIES.standard;
+    var percent = Math.round((correct/total)*1000)/10;
+    var passed = percent >= strat.threshold;
+    return { mode: strat.label, score: percent, passed: passed, status: passed ? "O'tdi" : "Qaytadan topshiradi" };
+  }
+
+  /* ---------- Observer pattern: bildirishnoma kanallari ---------- */
+  var NOTIFICATION_OBSERVERS = [
+    { tag: "SMS", build: function(d){ return "+998 ** *** ** **: " + d.student + " bali " + d.score + "% (" + d.status + ")"; } },
+    { tag: "TELEGRAM", build: function(d){ return "@avtomaktab_samdu_bot -> " + d.student + " : " + d.status; } },
+    { tag: "AUDIT", build: function(d){ return "ID=" + d.studentId + " bazaga muhrlandi, vaqt=" + new Date().toLocaleString("uz-UZ"); } }
+  ];
+  function notifyObservers(data){
+    return NOTIFICATION_OBSERVERS.map(function(obs){ return { tag: obs.tag, text: obs.build(data) }; });
+  }
+  function renderNotifications(items){
+    document.getElementById("notifPanel").innerHTML = items.map(function(n){
+      return '<div class="notif-item"><span class="tag">'+n.tag+'</span><span>'+esc(n.text)+'</span></div>';
+    }).join("");
+  }
+
+  /* ---------- exam ---------- */
+  document.getElementById("examSubmit").addEventListener("click", function(){
+    var sid = Number(document.getElementById("examStudent").value);
+    var stratKey = document.getElementById("examStrategy").value;
+    var correct = Number(document.getElementById("examCorrect").value);
+    var total = Number(document.getElementById("examTotal").value);
+    if(!sid){ toast("examToast", "O'quvchini tanlang.", false); return; }
+    if(!total || total<=0 || isNaN(correct) || correct<0 || correct>total){
+      toast("examToast", "To'g'ri javoblar va jami savollar sonini to'g'ri kiriting!", false); return;
+    }
+    var result = evaluateExam(stratKey, correct, total);
+    state.exams.push({ studentId: sid, mode: result.mode, score: result.score, status: result.status });
+    save();
+    toast("examToast", studentName(sid) + " — natija qayd etildi (" + result.score + "%, " + result.status + ").", true);
+    var student = state.students.find(function(s){ return s.id===sid; });
+    renderNotifications(notifyObservers({
+      studentId: sid, student: student ? student.fio : "—",
+      score: result.score, status: result.status
+    }));
+    document.getElementById("examCorrect").value = "";
+    document.getElementById("examTotal").value = "";
+    renderAll();
+  });
+
+  /* ---------- render ---------- */
+  function fillStudentSelects(){
+    var opts = state.students.map(function(s){ return '<option value="'+s.id+'">'+esc(s.fio)+' — #'+s.id+'</option>'; });
+    var html = opts.length ? opts.join("") : '<option value="">(o\'quvchi yo\'q)</option>';
+    ["groupStudentSel","lessonStudent","examStudent"].forEach(function(id){
+      var sel = document.getElementById(id);
+      var prev = sel.value;
+      sel.innerHTML = html;
+      if([...sel.options].some(function(o){return o.value===prev;})) sel.value = prev;
+    });
+  }
+
+  function renderDashboard(){
+    var total = state.students.length;
+    var assigned = Object.values(state.groups).reduce(function(a,g){return a+g.length;},0);
+    var passed = state.exams.filter(function(e){return e.status==="O'tdi";}).length;
+    document.getElementById("statRow").innerHTML = [
+      ["Jami o'quvchilar", total], ["Guruhga biriktirilgan", assigned],
+      ["Mashg'ulotlar", state.lessons.length], ["Imtihondan o'tganlar", passed]
+    ].map(function(s){ return '<div class="stat-chip"><b>'+s[1]+'</b><small>'+s[0]+'</small></div>'; }).join("");
+
+    var recent = state.students.slice(-6).reverse();
+    var tbody = document.querySelector("#recentTbl tbody");
+    tbody.innerHTML = recent.map(function(s){
+      var g = studentGroup(s.id);
+      return '<tr><td>#'+s.id+'</td><td>'+esc(s.fio)+'</td><td><span class="badge '+(s.category==="B"?"b":"bc")+'">'+s.category+'</span></td>'+
+        '<td>'+(g||"—")+'</td></tr>';
+    }).join("");
+    document.getElementById("recentEmpty").style.display = recent.length ? "none" : "block";
+  }
+
+  function renderStudents(){
+    var tbody = document.querySelector("#studTbl tbody");
+    tbody.innerHTML = state.students.map(function(s){
+      var g = studentGroup(s.id); var ex = studentExam(s.id);
+      var examCell = ex ? '<span class="badge '+(ex.status==="O'tdi"?"ok":"bad")+'">'+ex.score+'% · '+ex.status+'</span>' : '—';
+      return '<tr><td>#'+s.id+'</td><td>'+esc(s.fio)+'</td><td>'+s.jshshir+'</td>'+
+        '<td><span class="badge '+(s.category==="B"?"b":"bc")+'">'+s.category+'</span></td>'+
+        '<td>'+(g||"—")+'</td><td>'+examCell+'</td></tr>';
+    }).join("");
+    document.getElementById("studEmpty").style.display = state.students.length ? "none" : "block";
+  }
+
+  function renderGroups(){
+    document.getElementById("groupsGrid").innerHTML = Object.keys(state.groups).map(function(g){
+      var members = state.groups[g];
+      var pct = Math.round(members.length / MAX_GROUP * 100);
+      var list = members.length ? members.map(function(id){ return esc(studentName(id)); }).join("<br>") : "Bo'sh";
+      return '<div class="gcard"><div class="ghead"><span class="gname">'+g+'</span>'+
+        '<span class="badge '+(g[0]==="B"&&g[1]==="-"?"b":"bc")+'">'+members.length+' / '+MAX_GROUP+'</span></div>'+
+        '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="glist">'+list+'</div></div>';
+    }).join("");
+  }
+
+  function renderLessons(){
+    var tbody = document.querySelector("#lessonTbl tbody");
+    var rows = state.lessons.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
+    tbody.innerHTML = rows.map(function(l){
+      return '<tr><td>'+esc(studentName(l.studentId))+'</td><td>'+l.date+'</td><td>'+l.time+'</td>'+
+        '<td>'+l.instructor+'</td><td>'+l.car+'</td></tr>';
+    }).join("");
+    document.getElementById("lessonEmpty").style.display = rows.length ? "none" : "block";
+  }
+
+  function renderExams(){
+    var tbody = document.querySelector("#examTbl tbody");
+    var rows = state.exams.slice().reverse();
+    tbody.innerHTML = rows.map(function(e){
+      return '<tr><td>'+esc(studentName(e.studentId))+'</td><td>'+(e.mode||"Standard (80%)")+'</td><td>'+e.score+'%</td>'+
+        '<td><span class="badge '+(e.status==="O'tdi"?"ok":"bad")+'">'+e.status+'</span></td></tr>';
+    }).join("");
+    document.getElementById("examEmpty").style.display = rows.length ? "none" : "block";
+  }
+
+  function renderAll(){
+    fillStudentSelects();
+    renderDashboard(); renderStudents(); renderGroups(); renderLessons(); renderExams();
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
